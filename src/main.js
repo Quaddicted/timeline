@@ -9,6 +9,7 @@ const PAGE_SIZE = 500;
 const FIELDS = "sha256,tags,description";
 const FALLBACK_DATE = "1996-06-22";
 const TIMELINE_MIN = "1990-01-01";
+const TIMELINE_MAX = new Date(new Date().getFullYear() + 1, 0, 1);
 const DAY_MS = 24 * 60 * 60 * 1000;
 const IMAGE_PROXY =
   "https://images.quaddicted.com/128x,jpeg/https://www.quaddicted.com/files/quaddicted-images/by-sha256";
@@ -296,10 +297,15 @@ function render({ keepView = true } = {}) {
   if (view) {
     timeline.setWindow(view.start, view.end, { animation: false });
   } else {
-    const latest = Math.max(...data.map((d) => new Date(d.start).getTime()));
-    timeline.setOptions({ max: new Date(latest) });
+    timeline.setOptions({ max: TIMELINE_MAX });
     if (windowFromUrl) {
-      timeline.setWindow(windowFromUrl.start, windowFromUrl.end);
+      const minTime = new Date(TIMELINE_MIN).getTime();
+      const maxTime = TIMELINE_MAX.getTime();
+      const clamp = (value) =>
+        Math.min(Math.max(new Date(value).getTime(), minTime), maxTime);
+      timeline.setWindow(clamp(windowFromUrl.start), clamp(windowFromUrl.end), {
+        animation: false,
+      });
       windowFromUrl = null;
     } else {
       timeline.fit();
@@ -327,6 +333,12 @@ async function load() {
 timeline.on("click", (props) => {
   const pkg = packages.find((p) => p.sha256 === props.item);
   if (pkg?.page) window.open(pkg.page, "_blank", "noopener");
+});
+
+let urlUpdateTimer = null;
+timeline.on("rangechange", () => {
+  clearTimeout(urlUpdateTimer);
+  urlUpdateTimer = setTimeout(writeStateToUrl, 300);
 });
 
 document.getElementById("filter-form").addEventListener("submit", (e) => {
