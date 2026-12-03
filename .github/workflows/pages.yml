@@ -45,7 +45,7 @@ jobs:
           set -eu
           mkdir -p /tmp/stage
           npm ci
-          npm run build -- --base=/
+          npm run build -- --base=./
           mv dist /tmp/stage
           gh pr list --state open --json number,headRefOid,author > /tmp/prs.json
           jq -r --argjson allowed "$PREVIEW_ALLOWED_AUTHORS" \
@@ -60,7 +60,7 @@ jobs:
             (
               cd /tmp/pr-src
               npm ci
-              npm run build -- --base=/pr-$num/
+              npm run build -- --base=./
             )
             cp -r /tmp/pr-src/dist/. /tmp/stage/pr-$num/
           done < /tmp/prs.tsv
