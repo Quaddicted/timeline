@@ -81,6 +81,13 @@ header h1 {
   object-fit: cover;
 }
 
+.vis-item img.thumb {
+  display: block;
+  width: 48px;
+  height: 32px;
+  object-fit: cover;
+}
+
 .vis-item .pkg-label {
   display: inline-flex;
   align-items: center;

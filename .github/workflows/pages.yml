@@ -18,6 +18,7 @@ concurrency:
 
 env:
   PREVIEW_ALLOWED_AUTHORS: '["SpiritQuaddicted"]'
+  CACHE_BUST: ${{ github.event.pull_request.head.sha || github.sha }}
 
 jobs:
   deploy:

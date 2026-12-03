@@ -169,7 +169,7 @@ function packageImage(pkg) {
 
 function itemContent(pkg, shape, thumbs) {
   const label = thumbs
-    ? `<img loading="lazy" src="${packageImage(pkg)}" alt="${escapeHtml(pkg.title)}">`
+    ? `<img class="thumb" loading="lazy" src="${packageImage(pkg)}" alt="${escapeHtml(pkg.title)}">`
     : labelText(pkg);
   if (!label) return "";
   if (shape === "box") {
