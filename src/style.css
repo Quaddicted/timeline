@@ -88,6 +88,11 @@ header h1 {
   object-fit: cover;
 }
 
+.vis-item-content:has(> .thumb-slot > img) > .pkg-label {
+  display: flex;
+  flex-direction: column;
+}
+
 .vis-item .pkg-label {
   display: inline-flex;
   align-items: center;

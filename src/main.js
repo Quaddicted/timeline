@@ -168,14 +168,13 @@ function packageImage(pkg) {
 }
 
 function itemContent(pkg, shape, thumbs) {
-  const label = thumbs
-    ? `<img class="thumb" loading="lazy" src="${packageImage(pkg)}" alt="${escapeHtml(pkg.title)}">`
-    : labelText(pkg);
-  if (!label) return "";
-  if (shape === "box") {
-    return `<span class="thumb-slot">${thumbs ? label : ""}</span><span class="pkg-label">${label}</span>`;
+  const text = labelText(pkg);
+  const textSpan = text ? `<span class="pkg-label">${text}</span>` : "";
+  if (shape === "point") return textSpan;
+  if (thumbs) {
+    return `<span class="thumb-slot"><img class="thumb" loading="lazy" src="${packageImage(pkg)}" alt="${escapeHtml(pkg.title)}"></span>${textSpan}`;
   }
-  return `<span class="pkg-label">${label}</span>`;
+  return `<span class="thumb-slot"></span>${textSpan}`;
 }
 
 function tooltipHtml(pkg) {
@@ -209,6 +208,7 @@ function readStateFromUrl() {
   colorCustom.value = params.get("colortag") ?? "";
   colorCustom.hidden = colorSelect.value !== "custom";
   thumbsToggle.checked = params.get("thumbs") === "1";
+  syncThumbControl();
 }
 
 function writeStateToUrl() {
@@ -334,9 +334,15 @@ document.getElementById("filter-form").addEventListener("submit", (e) => {
   load();
 });
 
+function syncThumbControl() {
+  if (shapeSelect.value !== "box") thumbsToggle.checked = false;
+  thumbsToggle.disabled = shapeSelect.value !== "box";
+}
+
 for (const el of [shapeSelect, labelSelect, colorSelect, colorCustom]) {
   el.addEventListener("change", () => {
     colorCustom.hidden = colorSelect.value !== "custom";
+    syncThumbControl();
     render();
   });
 }
