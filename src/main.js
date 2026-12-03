@@ -10,8 +10,18 @@ const FIELDS = "sha256,tags,description";
 const FALLBACK_DATE = "1996-06-22";
 const TIMELINE_MIN = "1990-01-01";
 const DAY_MS = 24 * 60 * 60 * 1000;
+const IMAGE_PROXY =
+  "https://images.quaddicted.com/128x,jpeg/https://www.quaddicted.com/files/quaddicted-images/by-sha256";
 const PLACEHOLDER_IMAGE =
-  "https://images.quaddicted.com/128x,jpeg/https://www.quaddicted.com/files/quaddicted-images/by-sha256/cc/cc8005e4aa7df6b1f1a33c60a1060cf1e0e4314f5710dbbe6f21d72dcbd6b174/kinn_marcher.jpg";
+  `${IMAGE_PROXY}/cc/cc8005e4aa7df6b1f1a33c60a1060cf1e0e4314f5710dbbe6f21d72dcbd6b174/kinn_marcher.jpg`;
+const URL_DEFAULTS = {
+  q: "",
+  items: "point",
+  labels: "none",
+  color: "type",
+  colortag: "",
+  thumbs: "0",
+};
 const PALETTE = [
   "#e6194b", "#3cb44b", "#ffe119", "#4363d8", "#f58231", "#911eb4",
   "#46f0f0", "#f032e6", "#bcf60c", "#fabebe", "#008080", "#9a6324",
@@ -144,9 +154,21 @@ function labelText(pkg) {
   return "";
 }
 
+function packageImage(pkg) {
+  if (pkg.filenames.length === 1) {
+    const stem = pkg.filenames[0].replace(/\.zip$/i, "");
+    return `${IMAGE_PROXY}/${pkg.sha256.slice(0, 2)}/${pkg.sha256}/${stem}.jpg`;
+  }
+  console.log(
+    `package ${pkg.sha256} has ${pkg.filenames.length} filename tags:`,
+    pkg.filenames,
+  );
+  return PLACEHOLDER_IMAGE;
+}
+
 function itemContent(pkg, shape, thumbs) {
   const label = thumbs
-    ? `<img loading="lazy" src="${PLACEHOLDER_IMAGE}" alt="">`
+    ? `<img loading="lazy" src="${packageImage(pkg)}" alt="${escapeHtml(pkg.title)}">`
     : labelText(pkg);
   if (!label) return "";
   if (shape === "box") {
@@ -172,6 +194,34 @@ function tooltipHtml(pkg) {
     ${row("Map size", pkg.mapSize)}
     ${row("Themes", themes)}
   </table>${pkg.description ? `<p class="tooltip-desc">${escapeHtml(pkg.description)}</p>` : ""}`;
+}
+
+function readStateFromUrl() {
+  const params = new URLSearchParams(location.search);
+  filterInput.value = params.get("q") ?? "";
+  shapeSelect.value = params.get("items") ?? "point";
+  labelSelect.value = params.get("labels") ?? "none";
+  colorSelect.value = params.get("color") ?? "type";
+  colorCustom.value = params.get("colortag") ?? "";
+  colorCustom.hidden = colorSelect.value !== "custom";
+  thumbsToggle.checked = params.get("thumbs") === "1";
+}
+
+function writeStateToUrl() {
+  const params = new URLSearchParams();
+  const values = {
+    q: filterInput.value.trim(),
+    items: shapeSelect.value,
+    labels: labelSelect.value,
+    color: colorSelect.value,
+    colortag: colorCustom.value.trim(),
+    thumbs: thumbsToggle.checked ? "1" : "0",
+  };
+  for (const [key, value] of Object.entries(values)) {
+    if (value && value !== URL_DEFAULTS[key]) params.set(key, value);
+  }
+  const search = params.toString();
+  history.replaceState(null, "", search ? `?${search}` : location.pathname);
 }
 
 function render({ keepView = true } = {}) {
@@ -243,6 +293,8 @@ function render({ keepView = true } = {}) {
     timeline.setOptions({ max: new Date(latest) });
     timeline.fit();
   }
+
+  writeStateToUrl();
 }
 
 async function load() {
@@ -278,4 +330,5 @@ for (const el of [shapeSelect, labelSelect, colorSelect, colorCustom]) {
 }
 thumbsToggle.addEventListener("change", () => render());
 
+readStateFromUrl();
 load();
