@@ -41,6 +41,7 @@ const timeline = new Timeline(document.getElementById("timeline"), items, {
 });
 
 const packages = [];
+let windowFromUrl = null;
 const statusEl = document.getElementById("status");
 const filterInput = document.getElementById("filter-input");
 const shapeSelect = document.getElementById("shape-select");
@@ -198,6 +199,9 @@ function tooltipHtml(pkg) {
 
 function readStateFromUrl() {
   const params = new URLSearchParams(location.search);
+  windowFromUrl = params.get("start") && params.get("end")
+    ? { start: params.get("start"), end: params.get("end") }
+    : null;
   filterInput.value = params.get("q") ?? "";
   shapeSelect.value = params.get("items") ?? "point";
   labelSelect.value = params.get("labels") ?? "none";
@@ -220,6 +224,9 @@ function writeStateToUrl() {
   for (const [key, value] of Object.entries(values)) {
     if (value && value !== URL_DEFAULTS[key]) params.set(key, value);
   }
+  const { start, end } = timeline.getWindow();
+  params.set("start", start.toISOString());
+  params.set("end", end.toISOString());
   const search = params.toString();
   history.replaceState(null, "", search ? `?${search}` : location.pathname);
 }
@@ -291,7 +298,12 @@ function render({ keepView = true } = {}) {
   } else {
     const latest = Math.max(...data.map((d) => new Date(d.start).getTime()));
     timeline.setOptions({ max: new Date(latest) });
-    timeline.fit();
+    if (windowFromUrl) {
+      timeline.setWindow(windowFromUrl.start, windowFromUrl.end);
+      windowFromUrl = null;
+    } else {
+      timeline.fit();
+    }
   }
 
   writeStateToUrl();
