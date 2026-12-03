@@ -207,6 +207,14 @@ function render({ keepView = true } = {}) {
   }
 
   if (view) timeline.setWindow(view.start, view.end, { animation: false });
+  else {
+    const dates = data.map((d) => new Date(d.start).getTime());
+    timeline.setOptions({
+      min: new Date(Math.min(...dates)),
+      max: new Date(Math.max(...dates)),
+    });
+    timeline.fit();
+  }
 }
 
 async function load() {
