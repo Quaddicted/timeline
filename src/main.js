@@ -317,6 +317,7 @@ function render({ keepView = true } = {}) {
 
 async function load() {
   statusEl.textContent = "loading…";
+  const initial = packages.length === 0;
   packages.length = 0;
   try {
     const result = await fetchPackages(filterInput.value, (n) => {
@@ -324,7 +325,7 @@ async function load() {
     });
     packages.push(...result);
     statusEl.textContent = `${packages.length} packages`;
-    render({ keepView: false });
+    render({ keepView: !initial });
   } catch (err) {
     statusEl.textContent = `error: ${err.message}`;
   }
