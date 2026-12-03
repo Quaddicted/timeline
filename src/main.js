@@ -208,10 +208,10 @@ function render({ keepView = true } = {}) {
 
   if (view) timeline.setWindow(view.start, view.end, { animation: false });
   else {
-    const dates = data.map((d) => new Date(d.start).getTime());
+    const latest = Math.max(...data.map((d) => new Date(d.start).getTime()));
     timeline.setOptions({
-      min: new Date(Math.min(...dates)),
-      max: new Date(Math.max(...dates)),
+      min: "1990-01-01",
+      max: new Date(latest),
     });
     timeline.fit();
   }
