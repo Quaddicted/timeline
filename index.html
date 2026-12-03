@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Quaddicted Timeline</title>
+  </head>
+  <body>
+    <header>
+      <h1>Quaddicted Timeline</h1>
+      <p class="credit">
+        Data from <a href="https://www.quaddicted.com/">Quaddicted.com</a>, via the
+        <a href="https://www.quaddicted.com/api/v1/">Quaddicted API v1</a>. Click a package to open its Quaddicted page.
+      </p>
+    </header>
+
+    <form id="filter-form">
+      <label for="filter-input">API filter</label>
+      <input
+        id="filter-input"
+        type="text"
+        placeholder='e.g. +tags:&quot;theme=base&quot; -tags:&quot;type=mod&quot; +authors:negke'
+        autocomplete="off"
+      />
+      <button type="submit">Apply</button>
+      <span id="status"></span>
+    </form>
+
+    <div id="controls">
+      <label for="color-select">Color by</label>
+      <select id="color-select">
+        <option value="type" selected>type</option>
+        <option value="game_mode">game_mode</option>
+        <option value="custom">custom tag…</option>
+      </select>
+      <input
+        id="color-custom"
+        type="text"
+        placeholder="e.g. theme, theme=base or author=negke"
+        autocomplete="off"
+        hidden
+      />
+      <label><input type="checkbox" id="thumbs-toggle" /> Thumbnails</label>
+      <div id="legend"></div>
+    </div>
+
+    <div id="timeline"></div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

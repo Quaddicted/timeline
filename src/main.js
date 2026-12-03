@@ -1,0 +1,245 @@
+import { Timeline } from "vis-timeline";
+import { DataSet } from "vis-data/peer";
+import "vis-timeline/styles/vis-timeline-graph2d.css";
+import "./style.css";
+
+const API_URL = "https://www.quaddicted.com/api/v1/";
+const BASE_QUERY = '+tags:"game=quake"';
+const PAGE_SIZE = 500;
+const FIELDS = "sha256,tags,description";
+const FALLBACK_DATE = "1996-06-22";
+const PLACEHOLDER_IMAGE =
+  "https://www.quaddicted.com/reviews/screenshots/kinn_marcher_thumb.jpg";
+const PALETTE = [
+  "#e6194b", "#3cb44b", "#ffe119", "#4363d8", "#f58231", "#911eb4",
+  "#46f0f0", "#f032e6", "#bcf60c", "#fabebe", "#008080", "#9a6324",
+];
+
+const items = new DataSet([]);
+const timeline = new Timeline(
+  document.getElementById("timeline"),
+  items,
+  {
+    stack: true,
+    maxHeight: "75vh",
+    tooltip: { follow: true },
+    itemsAlwaysDraggable: false,
+  },
+);
+
+const packages = [];
+const statusEl = document.getElementById("status");
+const filterInput = document.getElementById("filter-input");
+const colorSelect = document.getElementById("color-select");
+const colorCustom = document.getElementById("color-custom");
+const thumbsToggle = document.getElementById("thumbs-toggle");
+const legendEl = document.getElementById("legend");
+
+const escapeHtml = (s) =>
+  String(s).replace(/[&<>"']/g, (c) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;",
+  })[c]);
+
+function parseTags(tagList) {
+  const map = new Map();
+  for (const tag of tagList ?? []) {
+    const idx = tag.indexOf("=");
+    if (idx < 1) continue;
+    const key = tag.slice(0, idx);
+    const value = tag.slice(idx + 1);
+    if (!map.has(key)) map.set(key, []);
+    map.get(key).push(value);
+  }
+  return map;
+}
+
+function toPackage(entry) {
+  const tags = parseTags(entry.tags);
+  const first = (key) => tags.get(key)?.[0];
+  const filename = first("filename");
+  return {
+    sha256: entry.sha256,
+    tags,
+    description: entry.description,
+    filename,
+    page: filename
+      ? `https://www.quaddicted.com/reviews/${filename.replace(/\.zip$/i, "")}.html`
+      : null,
+    title: first("title") ?? "Untitled",
+    authors: tags.get("author") ?? [],
+    date: first("release_date") ?? null,
+    themes: tags.get("theme") ?? [],
+    type: first("type"),
+    gameMode: first("game_mode"),
+    mapSize: first("map_size"),
+  };
+}
+
+async function fetchPage(query, start) {
+  const url = `${API_URL}?q=${encodeURIComponent(query)}&fl=${FIELDS}&rows=${PAGE_SIZE}&start=${start}&sort=${encodeURIComponent("release_date_dt ASC")}`;
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`API error ${response.status}`);
+  return response.json();
+}
+
+async function fetchPackages(filterText, onProgress) {
+  const query = filterText.trim()
+    ? `${BASE_QUERY} ${filterText.trim()}`
+    : BASE_QUERY;
+  const result = [];
+  for (let start = 0; ; start += PAGE_SIZE) {
+    const page = await fetchPage(query, start);
+    if (!Array.isArray(page)) break;
+    result.push(...page);
+    onProgress(result.length);
+    if (page.length < PAGE_SIZE) break;
+  }
+  return result.map(toPackage);
+}
+
+function authorLine(authors) {
+  if (authors.length === 0) return "Unknown";
+  if (authors.length > 3) return "Various";
+  return authors.join(", ");
+}
+
+function colorFor(value) {
+  const hash = [...value].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 0);
+  return PALETTE[hash % PALETTE.length];
+}
+
+function colorValueOf(pkg, mode) {
+  if (mode === "type") return pkg.type;
+  if (mode === "game_mode") return pkg.gameMode;
+  if (mode.startsWith("custom:")) {
+    const spec = mode.slice("custom:".length);
+    const eq = spec.indexOf("=");
+    if (eq === -1) return pkg.tags.get(spec)?.[0];
+    const key = spec.slice(0, eq);
+    const value = spec.slice(eq + 1);
+    return pkg.tags.get(key)?.includes(value) ? `${key}=${value}` : null;
+  }
+  return null;
+}
+
+function legendTitle(mode) {
+  if (mode === "type") return "type";
+  if (mode === "game_mode") return "game_mode";
+  return mode.slice("custom:".length);
+}
+
+function itemContent(pkg, thumbs) {
+  if (thumbs) {
+    return `<span class="thumb-slot"><img loading="lazy" src="${PLACEHOLDER_IMAGE}" alt=""></span><span class="pkg-label">${escapeHtml(pkg.title)}</span>`;
+  }
+  return `<span class="thumb-slot"></span><span class="pkg-label">${escapeHtml(pkg.title)} <span class="pkg-authors">by ${escapeHtml(authorLine(pkg.authors))}</span></span>`;
+}
+
+function tooltipHtml(pkg) {
+  const row = (label, value) =>
+    value ? `<tr><th>${label}</th><td>${escapeHtml(value)}</td></tr>` : "";
+  const themes = pkg.themes.join(", ");
+  return `<table class="tooltip-table">
+    <tr><th>Title</th><td>${escapeHtml(pkg.title)}</td></tr>
+    ${row("Author(s)", authorLine(pkg.authors))}
+    ${row("Release date", pkg.date ?? "unknown")}
+    ${row("Type", pkg.type)}
+    ${row("Game mode", pkg.gameMode)}
+    ${row("Map size", pkg.mapSize)}
+    ${row("Themes", themes)}
+  </table>${pkg.description ? `<p class="tooltip-desc">${escapeHtml(pkg.description)}</p>` : ""}`;
+}
+
+function render({ keepView = true } = {}) {
+  const view = keepView
+    ? { start: timeline.getWindow().start, end: timeline.getWindow().end }
+    : null;
+  const colorMode =
+    colorSelect.value === "custom"
+      ? `custom:${colorCustom.value.trim()}`
+      : colorSelect.value;
+  const thumbs = thumbsToggle.checked;
+  const counts = new Map();
+
+  const data = packages.map((pkg) => {
+    const colorValue = colorValueOf(pkg, colorMode);
+    if (colorValue != null) counts.set(colorValue, (counts.get(colorValue) ?? 0) + 1);
+    return {
+      id: pkg.sha256,
+      start: pkg.date ?? FALLBACK_DATE,
+      content: itemContent(pkg, thumbs),
+      title: tooltipHtml(pkg),
+      className: pkg.date ? null : "unknown-date",
+      style: colorValue
+        ? `background-color:${colorFor(colorValue)};border-color:${colorFor(colorValue)}`
+        : "background-color:#999;border-color:#999",
+    };
+  });
+
+  items.clear();
+  items.add(data);
+
+  legendEl.innerHTML = "";
+  if (colorMode) {
+    const title = document.createElement("strong");
+    title.textContent = `${legendTitle(colorMode)}: `;
+    legendEl.append(title);
+    const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
+    const shown = new Set();
+    for (const [value, count] of sorted.slice(0, 10)) shown.add(value);
+    for (const [value, count] of sorted) {
+      const chip = document.createElement("span");
+      chip.className = "legend-chip";
+      if (!shown.has(value)) {
+        if (shown.has("…")) continue;
+        shown.add("…");
+        chip.textContent = "…";
+        legendEl.append(chip);
+        continue;
+      }
+      chip.style.backgroundColor = colorFor(value);
+      chip.textContent = `${value} (${count})`;
+      legendEl.append(chip);
+    }
+    if (!counts.size) {
+      legendEl.append("no packages have this tag");
+    }
+  }
+
+  if (view) timeline.setWindow(view.start, view.end, { animation: false });
+}
+
+async function load() {
+  statusEl.textContent = "loading…";
+  packages.length = 0;
+  try {
+    const result = await fetchPackages(filterInput.value, (n) => {
+      statusEl.textContent = `loading… ${n} packages`;
+    });
+    packages.push(...result);
+    statusEl.textContent = `${packages.length} packages`;
+    render({ keepView: false });
+  } catch (err) {
+    statusEl.textContent = `error: ${err.message}`;
+  }
+}
+
+timeline.on("click", (props) => {
+  const pkg = packages.find((p) => p.sha256 === props.item);
+  if (pkg?.page) window.open(pkg.page, "_blank", "noopener");
+});
+
+document.getElementById("filter-form").addEventListener("submit", (e) => {
+  e.preventDefault();
+  load();
+});
+
+colorSelect.addEventListener("change", () => {
+  colorCustom.hidden = colorSelect.value !== "custom";
+  render();
+});
+
+colorCustom.addEventListener("change", () => render());
+thumbsToggle.addEventListener("change", () => render());
+
+load();
