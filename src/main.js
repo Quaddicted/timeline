@@ -8,28 +8,33 @@ const BASE_QUERY = '+tags:"game=quake"';
 const PAGE_SIZE = 500;
 const FIELDS = "sha256,tags,description";
 const FALLBACK_DATE = "1996-06-22";
+const TIMELINE_MIN = "1990-01-01";
+const DAY_MS = 24 * 60 * 60 * 1000;
 const PLACEHOLDER_IMAGE =
-  "https://www.quaddicted.com/reviews/screenshots/kinn_marcher_thumb.jpg";
+  "https://images.quaddicted.com/128x,jpeg/https://www.quaddicted.com/files/quaddicted-images/by-sha256/cc/cc8005e4aa7df6b1f1a33c60a1060cf1e0e4314f5710dbbe6f21d72dcbd6b174/kinn_marcher.jpg";
 const PALETTE = [
   "#e6194b", "#3cb44b", "#ffe119", "#4363d8", "#f58231", "#911eb4",
   "#46f0f0", "#f032e6", "#bcf60c", "#fabebe", "#008080", "#9a6324",
 ];
 
 const items = new DataSet([]);
-const timeline = new Timeline(
-  document.getElementById("timeline"),
-  items,
-  {
-    stack: true,
-    maxHeight: "75vh",
-    tooltip: { follow: true },
-    itemsAlwaysDraggable: false,
-  },
-);
+const timeline = new Timeline(document.getElementById("timeline"), items, {
+  stack: true,
+  min: TIMELINE_MIN,
+  minHeight: "400px",
+  maxHeight: "75vh",
+  zoomMin: DAY_MS,
+  orientation: { axis: "both", item: "bottom" },
+  tooltip: { follow: true },
+  itemsAlwaysDraggable: false,
+  template: (item) => item.content,
+});
 
 const packages = [];
 const statusEl = document.getElementById("status");
 const filterInput = document.getElementById("filter-input");
+const shapeSelect = document.getElementById("shape-select");
+const labelSelect = document.getElementById("label-select");
 const colorSelect = document.getElementById("color-select");
 const colorCustom = document.getElementById("color-custom");
 const thumbsToggle = document.getElementById("thumbs-toggle");
@@ -56,12 +61,13 @@ function parseTags(tagList) {
 function toPackage(entry) {
   const tags = parseTags(entry.tags);
   const first = (key) => tags.get(key)?.[0];
-  const filename = first("filename");
+  const filenames = tags.get("filename") ?? [];
+  const filename = filenames[0];
   return {
     sha256: entry.sha256,
     tags,
     description: entry.description,
-    filename,
+    filenames,
     page: filename
       ? `https://www.quaddicted.com/reviews/${filename.replace(/\.zip$/i, "")}.html`
       : null,
@@ -128,20 +134,38 @@ function legendTitle(mode) {
   return mode.slice("custom:".length);
 }
 
-function itemContent(pkg, thumbs) {
-  if (thumbs) {
-    return `<span class="thumb-slot"><img loading="lazy" src="${PLACEHOLDER_IMAGE}" alt=""></span><span class="pkg-label">${escapeHtml(pkg.title)}</span>`;
+function labelText(pkg) {
+  if (labelSelect.value === "filename") {
+    return pkg.filenames.join(", ");
   }
-  return `<span class="thumb-slot"></span><span class="pkg-label">${escapeHtml(pkg.title)} <span class="pkg-authors">by ${escapeHtml(authorLine(pkg.authors))}</span></span>`;
+  if (labelSelect.value === "title-author") {
+    return `${escapeHtml(pkg.title)} <span class="pkg-authors">by ${escapeHtml(authorLine(pkg.authors))}</span>`;
+  }
+  return "";
+}
+
+function itemContent(pkg, shape, thumbs) {
+  const label = thumbs
+    ? `<img loading="lazy" src="${PLACEHOLDER_IMAGE}" alt="">`
+    : labelText(pkg);
+  if (!label) return "";
+  if (shape === "box") {
+    return `<span class="thumb-slot">${thumbs ? label : ""}</span><span class="pkg-label">${label}</span>`;
+  }
+  return `<span class="pkg-label">${label}</span>`;
 }
 
 function tooltipHtml(pkg) {
   const row = (label, value) =>
     value ? `<tr><th>${label}</th><td>${escapeHtml(value)}</td></tr>` : "";
+  const fileRow = pkg.filenames.length
+    ? row(pkg.filenames.length > 1 ? "AKA" : "Filename", pkg.filenames.join(", "))
+    : "";
   const themes = pkg.themes.join(", ");
   return `<table class="tooltip-table">
     <tr><th>Title</th><td>${escapeHtml(pkg.title)}</td></tr>
     ${row("Author(s)", authorLine(pkg.authors))}
+    ${fileRow}
     ${row("Release date", pkg.date ?? "unknown")}
     ${row("Type", pkg.type)}
     ${row("Game mode", pkg.gameMode)}
@@ -158,6 +182,7 @@ function render({ keepView = true } = {}) {
     colorSelect.value === "custom"
       ? `custom:${colorCustom.value.trim()}`
       : colorSelect.value;
+  const shape = shapeSelect.value;
   const thumbs = thumbsToggle.checked;
   const counts = new Map();
 
@@ -166,13 +191,18 @@ function render({ keepView = true } = {}) {
     if (colorValue != null) counts.set(colorValue, (counts.get(colorValue) ?? 0) + 1);
     return {
       id: pkg.sha256,
+      type: shape,
       start: pkg.date ?? FALLBACK_DATE,
-      content: itemContent(pkg, thumbs),
+      content: itemContent(pkg, shape, thumbs),
       title: tooltipHtml(pkg),
       className: pkg.date ? null : "unknown-date",
       style: colorValue
-        ? `background-color:${colorFor(colorValue)};border-color:${colorFor(colorValue)}`
-        : "background-color:#999;border-color:#999",
+        ? shape === "point"
+          ? `border-color:${colorFor(colorValue)}`
+          : `background-color:${colorFor(colorValue)};border-color:${colorFor(colorValue)}`
+        : shape === "point"
+          ? "border-color:#999"
+          : "background-color:#999;border-color:#999",
     };
   });
 
@@ -185,14 +215,14 @@ function render({ keepView = true } = {}) {
     title.textContent = `${legendTitle(colorMode)}: `;
     legendEl.append(title);
     const sorted = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-    const shown = new Set();
-    for (const [value, count] of sorted.slice(0, 10)) shown.add(value);
+    const shown = new Set(sorted.slice(0, 10).map(([v]) => v));
+    let ellipsis = false;
     for (const [value, count] of sorted) {
       const chip = document.createElement("span");
       chip.className = "legend-chip";
       if (!shown.has(value)) {
-        if (shown.has("…")) continue;
-        shown.add("…");
+        if (ellipsis) continue;
+        ellipsis = true;
         chip.textContent = "…";
         legendEl.append(chip);
         continue;
@@ -206,13 +236,11 @@ function render({ keepView = true } = {}) {
     }
   }
 
-  if (view) timeline.setWindow(view.start, view.end, { animation: false });
-  else {
+  if (view) {
+    timeline.setWindow(view.start, view.end, { animation: false });
+  } else {
     const latest = Math.max(...data.map((d) => new Date(d.start).getTime()));
-    timeline.setOptions({
-      min: "1990-01-01",
-      max: new Date(latest),
-    });
+    timeline.setOptions({ max: new Date(latest) });
     timeline.fit();
   }
 }
@@ -242,12 +270,12 @@ document.getElementById("filter-form").addEventListener("submit", (e) => {
   load();
 });
 
-colorSelect.addEventListener("change", () => {
-  colorCustom.hidden = colorSelect.value !== "custom";
-  render();
-});
-
-colorCustom.addEventListener("change", () => render());
+for (const el of [shapeSelect, labelSelect, colorSelect, colorCustom]) {
+  el.addEventListener("change", () => {
+    colorCustom.hidden = colorSelect.value !== "custom";
+    render();
+  });
+}
 thumbsToggle.addEventListener("change", () => render());
 
 load();

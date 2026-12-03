@@ -5,6 +5,7 @@
 
 body {
   margin: 0 1rem;
+  font-size: 14px;
 }
 
 header h1 {
@@ -52,6 +53,19 @@ header h1 {
   color: #fff;
 }
 
+.vis-item {
+  padding: 2px;
+  font-size: 12px;
+}
+
+.vis-item .vis-dot {
+  border-color: inherit;
+}
+
+.vis-item.vis-point .pkg-label {
+  margin-left: 6px;
+}
+
 .vis-item .thumb-slot {
   display: inline-block;
   width: 48px;
@@ -81,6 +95,10 @@ header h1 {
   border-style: dashed;
 }
 
+.vis-tooltip {
+  max-width: 20rem;
+}
+
 .tooltip-table {
   border-collapse: collapse;
   font-size: 0.85rem;
@@ -93,11 +111,13 @@ header h1 {
 }
 
 .tooltip-table td {
-  max-width: 24rem;
+  max-width: 14rem;
+  overflow-wrap: anywhere;
 }
 
 .tooltip-desc {
-  max-width: 24rem;
+  max-width: 14rem;
   font-size: 0.85rem;
   margin: 0.4rem 0 0;
+  overflow-wrap: anywhere;
 }
