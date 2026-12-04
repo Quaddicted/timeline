@@ -168,7 +168,7 @@ function itemContent(pkg, shape, thumbs) {
   const textSpan = text ? `<span class="pkg-label">${text}</span>` : "";
   if (shape === "point") return textSpan;
   if (thumbs) {
-    return `<div class="thumb-content"><span class="thumb-slot"><img class="thumb" loading="lazy" src="${packageImage(pkg)}" alt="${escapeHtml(pkg.title)}" width="48" height="32"></span>${textSpan}</div>`;
+    return `<div class="thumb-content"><span class="thumb-slot"><img class="thumb" loading="lazy" src="${packageImage(pkg)}" alt="${escapeHtml(pkg.title)}" width="96" height="64"></span>${textSpan}</div>`;
   }
   return `<span class="thumb-slot"></span>${textSpan}`;
 }

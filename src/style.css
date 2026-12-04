@@ -68,10 +68,18 @@ header h1 {
   margin-left: 6px;
 }
 
+.vis-item.vis-box {
+  max-width: 104px;
+}
+
+.vis-item.vis-box .vis-item-content {
+  white-space: normal;
+}
+
 .vis-item .thumb-slot {
   display: inline-block;
-  width: 48px;
-  height: 32px;
+  width: 96px;
+  height: 64px;
   flex: none;
   line-height: 0;
   background: rgba(127, 127, 127, 0.25);
@@ -87,8 +95,8 @@ header h1 {
 
 .vis-item img.thumb {
   display: block;
-  width: 48px;
-  height: 32px;
+  width: 96px;
+  height: 64px;
   object-fit: cover;
 }
 
