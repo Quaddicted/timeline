@@ -42,6 +42,8 @@ const timeline = new Timeline(document.getElementById("timeline"), items, {
 
 const packages = [];
 let windowFromUrl = null;
+let renderGeneration = 0;
+let relayoutGeneration = 0;
 const statusEl = document.getElementById("status");
 const filterInput = document.getElementById("filter-input");
 const shapeSelect = document.getElementById("shape-select");
@@ -169,7 +171,7 @@ function itemContent(pkg, shape, thumbs) {
   const textSpan = text ? `<span class="pkg-label">${text}</span>` : "";
   if (shape === "point") return textSpan;
   if (thumbs) {
-    return `<span class="thumb-slot"><img class="thumb" loading="lazy" src="${packageImage(pkg)}" alt="${escapeHtml(pkg.title)}"></span>${textSpan}`;
+    return `<span class="thumb-slot"><img class="thumb" loading="lazy" src="${packageImage(pkg)}" alt="${escapeHtml(pkg.title)}" width="48" height="32"></span>${textSpan}`;
   }
   return `<span class="thumb-slot"></span>${textSpan}`;
 }
@@ -262,6 +264,7 @@ function render({ keepView = true } = {}) {
 
   items.clear();
   items.add(data);
+  renderGeneration += 1;
 
   legendEl.innerHTML = "";
   if (colorMode) {
@@ -337,6 +340,17 @@ timeline.on("rangechange", () => {
   clearTimeout(urlUpdateTimer);
   urlUpdateTimer = setTimeout(writeStateToUrl, 300);
 });
+
+document.getElementById("timeline").addEventListener(
+  "load",
+  (event) => {
+    if (event.target?.tagName !== "IMG") return;
+    if (relayoutGeneration >= renderGeneration) return;
+    relayoutGeneration = renderGeneration;
+    setTimeout(render, 0);
+  },
+  true,
+);
 
 document.getElementById("filter-form").addEventListener("submit", (e) => {
   e.preventDefault();
