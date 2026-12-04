@@ -74,15 +74,12 @@ function toPackage(entry) {
   const tags = parseTags(entry.tags);
   const first = (key) => tags.get(key)?.[0];
   const filenames = tags.get("filename") ?? [];
-  const filename = filenames[0];
   return {
     sha256: entry.sha256,
     tags,
     description: entry.description,
     filenames,
-    page: filename
-      ? `https://www.quaddicted.com/reviews/${filename.replace(/\.zip$/i, "")}.html`
-      : null,
+    page: `https://www.quaddicted.com/db/v2/maps/${entry.sha256}`,
     title: first("title") ?? "Untitled",
     authors: tags.get("author") ?? [],
     date: first("release_date") ?? null,
