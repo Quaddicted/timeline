@@ -92,7 +92,13 @@ header h1 {
   object-fit: cover;
 }
 
-.vis-item-content:has(> .thumb-slot > img) > .pkg-label {
+.vis-item .thumb-content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+
+.vis-item .thumb-content .pkg-label {
   display: flex;
   flex-direction: column;
 }
