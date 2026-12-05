@@ -33,6 +33,8 @@ const timeline = new Timeline(document.getElementById("timeline"), items, {
   stack: true,
   min: TIMELINE_MIN,
   minHeight: "400px",
+  maxHeight: "calc(100vh - 240px)",
+  verticalScroll: true,
   zoomMin: DAY_MS,
   orientation: { axis: "both", item: "bottom" },
   tooltip: { follow: true },
