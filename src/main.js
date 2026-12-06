@@ -11,6 +11,7 @@ const FALLBACK_DATE = "1996-06-22";
 const TIMELINE_MIN = "1990-01-01";
 const TIMELINE_MAX = new Date(new Date().getFullYear() + 1, 0, 1);
 const DAY_MS = 24 * 60 * 60 * 1000;
+const LANE_WINDOW_MS = 7 * DAY_MS;
 const IMAGE_PROXY =
   "https://images.quaddicted.com/128x,jpeg/https://www.quaddicted.com/files/quaddicted-images/by-sha256";
 const PLACEHOLDER_IMAGE =
@@ -29,8 +30,13 @@ const PALETTE = [
 ];
 
 const items = new DataSet([]);
-const timeline = new Timeline(document.getElementById("timeline"), items, {
-  stack: true,
+const groups = new DataSet([]);
+const timeline = new Timeline(
+  document.getElementById("timeline"),
+  items,
+  groups,
+  {
+  stack: false,
   min: TIMELINE_MIN,
   minHeight: "400px",
   maxHeight: "calc(100vh - 240px)",
@@ -39,7 +45,35 @@ const timeline = new Timeline(document.getElementById("timeline"), items, {
   orientation: { axis: "both", item: "bottom" },
   tooltip: { follow: true },
   itemsAlwaysDraggable: false,
-});
+  },
+);
+
+/**
+ * Precompute a viewport-independent lane for every package: two
+ * packages whose dates are closer than LANE_WINDOW_MS never share a
+ * lane. Because lanes are fixed, panning never re-shuffles items.
+ */
+function assignLanes(pkgs) {
+  const sorted = [...pkgs].sort(
+    (a, b) =>
+      new Date(a.date ?? FALLBACK_DATE) - new Date(b.date ?? FALLBACK_DATE),
+  );
+  const laneEnds = [];
+  for (const pkg of sorted) {
+    const start = new Date(pkg.date ?? FALLBACK_DATE).getTime();
+    let lane = laneEnds.findIndex((end) => end <= start);
+    if (lane === -1) {
+      lane = laneEnds.length;
+      laneEnds.push(start);
+    }
+    laneEnds[lane] = start + LANE_WINDOW_MS;
+    pkg.lane = lane;
+  }
+  groups.clear();
+  groups.add(
+    laneEnds.map((_, index) => ({ id: index, content: "", order: index })),
+  );
+}
 
 const packages = [];
 let windowFromUrl = null;
@@ -247,6 +281,7 @@ function render({ keepView = true } = {}) {
     return {
       id: pkg.sha256,
       type: shape,
+      group: pkg.lane,
       start: pkg.date ?? FALLBACK_DATE,
       content: itemContent(pkg, shape, thumbs),
       title: tooltipHtml(pkg),
@@ -321,6 +356,7 @@ async function load() {
     });
     packages.push(...result);
     statusEl.textContent = `${packages.length} packages`;
+    assignLanes(packages);
     items.clear();
     render({ keepView: !initial });
   } catch (err) {
