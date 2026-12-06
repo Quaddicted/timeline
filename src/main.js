@@ -30,7 +30,7 @@ const PALETTE = [
 
 const items = new DataSet([]);
 const timeline = new Timeline(document.getElementById("timeline"), items, {
-  stack: true,
+  stack: false,
   min: TIMELINE_MIN,
   minHeight: "400px",
   maxHeight: "calc(100vh - 240px)",
