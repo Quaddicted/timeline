@@ -30,13 +30,9 @@ const PALETTE = [
 ];
 
 const items = new DataSet([]);
-const groups = new DataSet([]);
-const timeline = new Timeline(
-  document.getElementById("timeline"),
-  items,
-  groups,
-  {
+const timeline = new Timeline(document.getElementById("timeline"), items, {
   stack: false,
+  stackSubgroups: true,
   min: TIMELINE_MIN,
   minHeight: "400px",
   maxHeight: "calc(100vh - 240px)",
@@ -45,8 +41,7 @@ const timeline = new Timeline(
   orientation: { axis: "both", item: "bottom" },
   tooltip: { follow: true },
   itemsAlwaysDraggable: false,
-  },
-);
+});
 
 /**
  * Precompute a viewport-independent lane for every package: two
@@ -69,10 +64,6 @@ function assignLanes(pkgs) {
     laneEnds[lane] = start + LANE_WINDOW_MS;
     pkg.lane = lane;
   }
-  groups.clear();
-  groups.add(
-    laneEnds.map((_, index) => ({ id: index, content: "", order: index })),
-  );
 }
 
 const packages = [];
@@ -281,7 +272,7 @@ function render({ keepView = true } = {}) {
     return {
       id: pkg.sha256,
       type: shape,
-      group: pkg.lane,
+      subgroup: pkg.lane,
       start: pkg.date ?? FALLBACK_DATE,
       content: itemContent(pkg, shape, thumbs),
       title: tooltipHtml(pkg),

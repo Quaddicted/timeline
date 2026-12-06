@@ -60,10 +60,6 @@ header h1 {
   line-height: 1.2;
 }
 
-.vis-panel.vis-left {
-  display: none;
-}
-
 .vis-item .vis-dot {
   border-color: inherit;
 }
