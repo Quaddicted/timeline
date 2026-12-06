@@ -69,7 +69,7 @@ header h1 {
 }
 
 .vis-item.vis-box {
-  max-width: 104px;
+  max-width: 120px;
 }
 
 .vis-item.vis-box .vis-item-content {
@@ -103,7 +103,7 @@ header h1 {
 .vis-item .thumb-content {
   display: flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: center;
 }
 
 .vis-item .thumb-content .pkg-label {
@@ -126,6 +126,7 @@ header h1 {
 }
 
 .vis-tooltip {
+  white-space: normal;
   max-width: 20rem;
 }
 
