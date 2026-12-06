@@ -334,7 +334,20 @@ timeline.on("click", (props) => {
 });
 
 let urlUpdateTimer = null;
+let lastWindowSpan = null;
 timeline.on("rangechange", () => {
+  const { start, end } = timeline.getWindow();
+  const span = end - start;
+  const zoomed = lastWindowSpan !== null && span !== lastWindowSpan;
+  lastWindowSpan = span;
+  if (zoomed) {
+    // Items are bottom-oriented: keep the lowest lane pinned when the
+    // lane count changes, so zooming does not jump the scroll position.
+    requestAnimationFrame(() => {
+      const panel = document.querySelector(".vis-panel.vis-center");
+      if (panel) panel.scrollTop = panel.scrollHeight;
+    });
+  }
   clearTimeout(urlUpdateTimer);
   urlUpdateTimer = setTimeout(writeStateToUrl, 300);
 });
