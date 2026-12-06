@@ -39,6 +39,7 @@ const timeline = new Timeline(document.getElementById("timeline"), items, {
   orientation: { axis: "both", item: "bottom" },
   tooltip: { follow: true },
   itemsAlwaysDraggable: false,
+  cluster: { maxItems: 4 },
 });
 
 const packages = [];
